@@ -1,6 +1,7 @@
 package com.example.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -15,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
@@ -45,6 +47,7 @@ class StoreApiIntegrationTests {
 	void checkoutCreatesOrderAndDecreasesProductStock() throws Exception {
 		MvcResult productResult = mockMvc.perform(post("/api/products")
 						.contentType(MediaType.APPLICATION_JSON)
+						.with(SecurityMockMvcRequestPostProcessors.httpBasic("test-admin", "test-admin-password"))
 						.content("""
 								{"name":"Notebook","description":"Lined","price":4.99,"stockQuantity":5}
 								"""))
@@ -64,6 +67,23 @@ class StoreApiIntegrationTests {
 
 		assertThat(products.findById(productId).orElseThrow().getStockQuantity()).isEqualTo(3);
 		assertThat(orders.count()).isEqualTo(1);
+	}
+
+	@Test
+	void publicStoreRoutesStayPublicAndAdminRoutesRequireAuthentication() throws Exception {
+		mockMvc.perform(get("/api/products"))
+				.andExpect(status().isOk());
+
+		mockMvc.perform(post("/api/products")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"name":"Notebook","description":"Lined","price":4.99,"stockQuantity":5}
+								"""))
+				.andExpect(status().isUnauthorized())
+				.andExpect(jsonPath("$.error").value("Administrator authentication required"));
+
+		mockMvc.perform(get("/api/orders"))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
