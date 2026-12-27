@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="theme-color" content="#f5f4ef">
+	<title>Field & Form — Everyday goods</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="/styles.css">
+	<script src="/app.js" defer></script>
+</head>
+<body>
+	<header class="site-header">
+		<a class="brand" href="/" aria-label="Field and Form home">
+			<span class="brand-mark" aria-hidden="true">F.</span>
+			<span>field <span class="brand-amp">&</span> form</span>
+		</a>
+		<nav class="main-nav" aria-label="Main navigation">
+			<a href="#shop">Shop</a>
+			<a href="#story">Our approach</a>
+		</nav>
+		<div class="header-actions">
+			<button class="text-button" id="add-product-button" type="button">Add a product <span aria-hidden="true">＋</span></button>
+			<a class="cart-link" href="#cart" aria-label="Go to shopping bag">
+				Bag <span class="cart-count" id="cart-count">0</span>
+			</a>
+		</div>
+	</header>
+
+	<main>
+		<section class="hero" id="story">
+			<div class="hero-copy">
+				<p class="eyebrow"><span class="eyebrow-line"></span> Thoughtfully made, everyday</p>
+				<h1>Good things.<br><em>Made to last.</em></h1>
+				<p class="hero-description">Useful objects, considered materials, and the small details that make a difference.</p>
+				<a class="button button-dark" href="#shop">Explore the collection <span aria-hidden="true">↘</span></a>
+				<div class="hero-note"><span class="note-dot"></span> A little less, a lot better.</div>
+			</div>
+			<div class="hero-art" role="img" aria-label="Illustration of a warm, sunlit still life with everyday goods">
+				<div class="sun-disc"></div>
+				<div class="art-caption">OBJECTS FOR<br>THE EVERY DAY <span>— No. 01</span></div>
+				<div class="art-table"></div>
+				<div class="art-vase"><span class="vase-stem stem-one"></span><span class="vase-stem stem-two"></span><span class="vase-stem stem-three"></span></div>
+				<div class="art-book book-back"></div>
+				<div class="art-book book-front"></div>
+				<div class="art-cup"><span></span></div>
+				<div class="art-shadow"></div>
+				<span class="art-number">01 / 04</span>
+			</div>
+		</section>
+
+		<section class="promise-row" aria-label="Our values">
+			<div><span>01</span> Made with intention</div>
+			<div><span>02</span> Built for everyday</div>
+			<div><span>03</span> Simple by design</div>
+		</section>
+
+		<section class="shop-section" id="shop">
+			<div class="section-heading">
+				<div>
+					<p class="eyebrow">The collection</p>
+					<h2>Everyday <em>essentials.</em></h2>
+				</div>
+				<p class="product-count" id="product-count">Loading collection…</p>
+			</div>
+			<div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+			<div class="product-grid" id="product-grid" aria-live="polite">
+				<div class="loading-card">Finding the good stuff<span>…</span></div>
+			</div>
+		</section>
+
+		<section class="closing-note">
+			<span class="closing-star" aria-hidden="true">✳</span>
+			<p>Buy fewer things.<br><em>Choose them well.</em></p>
+			<span class="closing-caption">A note to self, and to our future selves.</span>
+		</section>
+
+		<section class="cart-section" id="cart">
+			<div class="cart-heading">
+				<div><p class="eyebrow">Your selection</p><h2>Your <em>bag.</em></h2></div>
+				<span class="cart-heading-count" id="cart-heading-count">0 items</span>
+			</div>
+			<div class="cart-content" id="cart-content"></div>
+			<form class="checkout-form" id="checkout-form">
+				<label for="customer-name">Your name</label>
+				<div class="checkout-controls">
+					<input id="customer-name" name="customerName" type="text" placeholder="e.g. Alex Morgan" autocomplete="name" required maxlength="120">
+					<button class="button button-dark" id="checkout-button" type="submit" disabled>Place order <span aria-hidden="true">↗</span></button>
+				</div>
+				<p class="checkout-hint">Your order total is calculated at checkout. This demo uses a temporary database.</p>
+			</form>
+		</section>
+	</main>
+
+	<footer class="site-footer">
+		<a class="brand footer-brand" href="/"><span class="brand-mark" aria-hidden="true">F.</span><span>field <span class="brand-amp">&</span> form</span></a>
+		<p>Thoughtful things for the everyday.</p>
+		<a href="#shop">Back to the good stuff ↑</a>
+	</footer>
+
+	<dialog class="product-dialog" id="product-dialog" aria-labelledby="dialog-title">
+		<form id="product-form" class="product-form">
+			<div class="dialog-heading">
+				<div><p class="eyebrow">Grow the collection</p><h2 id="dialog-title">Add a <em>product.</em></h2></div>
+				<button class="dialog-close" id="close-dialog-button" type="button" aria-label="Close dialog">×</button>
+			</div>
+			<label for="product-name">Product name</label>
+			<input id="product-name" name="name" type="text" placeholder="A very good mug" required maxlength="120">
+			<label for="product-description">A little about it <span>(optional)</span></label>
+			<textarea id="product-description" name="description" rows="3" maxlength="500" placeholder="What makes it special?"></textarea>
+			<div class="form-pair">
+				<div><label for="product-price">Price (USD)</label><input id="product-price" name="price" type="number" min="0.01" step="0.01" placeholder="18.00" required></div>
+				<div><label for="product-stock">In stock</label><input id="product-stock" name="stockQuantity" type="number" min="0" step="1" placeholder="12" required></div>
+			</div>
+			<p class="form-error" id="product-form-error" role="alert" hidden></p>
+			<button class="button button-dark dialog-submit" type="submit">Add to collection <span aria-hidden="true">↗</span></button>
+		</form>
+	</dialog>
+
+	<template id="product-template">
+		<article class="product-card">
+			<div class="product-art">
+				<span class="product-index"></span>
+				<span class="stock-label"></span>
+				<div class="product-shape"><span></span></div>
+			</div>
+			<div class="product-info">
+				<div><h3 class="product-name"></h3><p class="product-description"></p></div>
+				<p class="product-price"></p>
+			</div>
+			<button class="add-to-bag" type="button">Add to bag <span aria-hidden="true">＋</span></button>
+		</article>
+	</template>
+</body>
+</html>
