@@ -13,6 +13,16 @@ const productForm = document.querySelector("#product-form");
 const productFormError = document.querySelector("#product-form-error");
 const adminDialog = document.querySelector("#admin-dialog");
 const adminForm = document.querySelector("#admin-form");
+const adminDashboard = document.querySelector("#admin-dashboard");
+const adminInventoryList = document.querySelector("#admin-inventory-list");
+const adminOrderList = document.querySelector("#admin-order-list");
+const inventoryTab = document.querySelector("#inventory-tab");
+const ordersTab = document.querySelector("#orders-tab");
+const inventoryPanel = document.querySelector("#inventory-panel");
+const ordersPanel = document.querySelector("#orders-panel");
+const editProductDialog = document.querySelector("#edit-product-dialog");
+const editProductForm = document.querySelector("#edit-product-form");
+const editProductError = document.querySelector("#edit-product-error");
 const productSearch = document.querySelector("#product-search");
 const inStockOnly = document.querySelector("#in-stock-only");
 const productSort = document.querySelector("#product-sort");
@@ -25,6 +35,7 @@ let cartRestored = false;
 let noticeTimeout;
 let adminAuthorization = null;
 let pendingAdminLogin;
+let ordersLoaded = false;
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
@@ -344,6 +355,7 @@ async function loadProducts() {
 		}
 		renderProducts();
 		updateCart();
+		if (adminDashboard.open && !ordersPanel.hidden) renderAdminOrders();
 	} catch (error) {
 		productGrid.replaceChildren();
 		productCount.textContent = "Collection unavailable";
@@ -358,6 +370,140 @@ async function loadProducts() {
 		message.append(retry);
 		productGrid.append(message);
 		showNotice("We couldn't load the collection. Try again when the connection is back.", true);
+	}
+}
+
+function renderAdminInventory() {
+	adminInventoryList.replaceChildren();
+	if (products.length === 0) {
+		const empty = document.createElement("p");
+		empty.className = "admin-empty";
+		empty.textContent = "No products in the catalog yet.";
+		adminInventoryList.append(empty);
+		return;
+	}
+
+	for (const product of products) {
+		const row = document.createElement("article");
+		row.className = "admin-inventory-row";
+		const info = document.createElement("div");
+		const name = document.createElement("h3");
+		name.className = "admin-product-name";
+		name.textContent = product.name;
+		const summary = document.createElement("p");
+		summary.className = "admin-product-summary";
+		summary.textContent = `${money.format(product.price)} · ${product.stockQuantity} in stock`;
+		info.append(name, summary);
+
+		const actions = document.createElement("div");
+		actions.className = "admin-row-actions";
+		const editButton = document.createElement("button");
+		editButton.className = "admin-action-button";
+		editButton.type = "button";
+		editButton.textContent = "Edit";
+		editButton.setAttribute("aria-label", `Edit ${product.name}`);
+		editButton.addEventListener("click", () => openProductEditor(product));
+		const deleteButton = document.createElement("button");
+		deleteButton.className = "admin-action-button danger";
+		deleteButton.type = "button";
+		deleteButton.textContent = "Remove";
+		deleteButton.setAttribute("aria-label", `Remove ${product.name}`);
+		deleteButton.addEventListener("click", () => deleteProduct(product));
+		actions.append(editButton, deleteButton);
+		row.append(info, actions);
+		adminInventoryList.append(row);
+	}
+}
+
+function openProductEditor(product) {
+	editProductForm.reset();
+	editProductError.hidden = true;
+	editProductForm.elements.id.value = product.id;
+	editProductForm.elements.name.value = product.name;
+	editProductForm.elements.description.value = product.description || "";
+	editProductForm.elements.price.value = product.price;
+	editProductForm.elements.stockQuantity.value = product.stockQuantity;
+	editProductDialog.showModal();
+	editProductForm.elements.name.focus();
+}
+
+async function deleteProduct(product) {
+	if (!window.confirm(`Remove "${product.name}" from the catalog?`)) return;
+	try {
+		await adminApi(`/api/products/${product.id}`, { method: "DELETE" });
+		showNotice(`${product.name} removed from the catalog.`);
+		await loadProducts();
+		renderAdminInventory();
+	} catch (error) {
+		showNotice(error.message, true);
+	}
+}
+
+async function loadAdminOrders() {
+	adminOrderList.replaceChildren();
+	const loading = document.createElement("p");
+	loading.className = "admin-empty";
+	loading.textContent = "Loading orders…";
+	adminOrderList.append(loading);
+
+	try {
+		const orders = await adminApi("/api/orders");
+		ordersLoaded = true;
+		renderAdminOrders(orders);
+	} catch (error) {
+		const message = document.createElement("p");
+		message.className = "admin-empty error";
+		message.textContent = error.message;
+		const retry = document.createElement("button");
+		retry.className = "admin-action-button";
+		retry.type = "button";
+		retry.textContent = "Try again";
+		retry.addEventListener("click", loadAdminOrders);
+		adminOrderList.replaceChildren(message, retry);
+	}
+}
+
+function renderAdminOrders(orders) {
+	if (orders) {
+		orders.sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt));
+	}
+	adminOrderList.replaceChildren();
+	if (!ordersLoaded && !orders) return;
+	if (orders && orders.length === 0) {
+		const empty = document.createElement("p");
+		empty.className = "admin-empty";
+		empty.textContent = "No orders yet. New customer orders will show up here.";
+		adminOrderList.append(empty);
+		return;
+	}
+	if (!orders) {
+		loadAdminOrders();
+		return;
+	}
+
+	for (const order of orders) {
+		const row = document.createElement("article");
+		row.className = "admin-order-row";
+		const topLine = document.createElement("div");
+		topLine.className = "admin-order-topline";
+		const title = document.createElement("h3");
+		title.className = "admin-product-name";
+		title.textContent = `Order #${order.id} · ${order.customerName}`;
+		const total = document.createElement("strong");
+		total.className = "admin-order-total";
+		total.textContent = money.format(order.totalAmount);
+		topLine.append(title, total);
+		const date = document.createElement("p");
+		date.className = "admin-product-summary";
+		const parsedDate = new Date(order.createdAt);
+		date.textContent = Number.isNaN(parsedDate.getTime())
+				? "Date unavailable"
+				: parsedDate.toLocaleString();
+		const contents = document.createElement("p");
+		contents.className = "admin-order-items";
+		contents.textContent = order.items.map((item) => `${item.productName} × ${item.quantity}`).join(" · ");
+		row.append(topLine, date, contents);
+		adminOrderList.append(row);
 	}
 }
 
@@ -376,6 +522,69 @@ function clearFilters() {
 }
 
 document.querySelector("#add-product-button").addEventListener("click", openProductDialog);
+document.querySelector("#manage-store-button").addEventListener("click", () => {
+	renderAdminInventory();
+	adminDashboard.showModal();
+	inventoryTab.focus();
+});
+document.querySelector("#close-dashboard-button").addEventListener("click", () => adminDashboard.close());
+adminDashboard.addEventListener("click", (event) => {
+	if (event.target === adminDashboard) adminDashboard.close();
+});
+inventoryTab.addEventListener("click", () => {
+	inventoryTab.classList.add("active");
+	ordersTab.classList.remove("active");
+	inventoryTab.setAttribute("aria-selected", "true");
+	ordersTab.setAttribute("aria-selected", "false");
+	inventoryPanel.hidden = false;
+	ordersPanel.hidden = true;
+});
+ordersTab.addEventListener("click", () => {
+	ordersTab.classList.add("active");
+	inventoryTab.classList.remove("active");
+	ordersTab.setAttribute("aria-selected", "true");
+	inventoryTab.setAttribute("aria-selected", "false");
+	ordersPanel.hidden = false;
+	inventoryPanel.hidden = true;
+	loadAdminOrders();
+});
+document.querySelector("#dashboard-add-product").addEventListener("click", () => {
+	adminDashboard.close();
+	openProductDialog();
+});
+document.querySelector("#close-edit-dialog-button").addEventListener("click", () => editProductDialog.close());
+document.querySelector("#cancel-edit-button").addEventListener("click", () => editProductDialog.close());
+editProductDialog.addEventListener("click", (event) => {
+	if (event.target === editProductDialog) editProductDialog.close();
+});
+
+editProductForm.addEventListener("submit", async (event) => {
+	event.preventDefault();
+	editProductError.hidden = true;
+	const form = new FormData(editProductForm);
+	const saveButton = document.querySelector("#save-product-button");
+	saveButton.disabled = true;
+	try {
+		await adminApi(`/api/products/${form.get("id")}`, {
+			method: "PUT",
+			body: JSON.stringify({
+				name: form.get("name").trim(),
+				description: form.get("description").trim() || null,
+				price: Number(form.get("price")),
+				stockQuantity: Number(form.get("stockQuantity"))
+			})
+		});
+		editProductDialog.close();
+		showNotice("Product details updated.");
+		await loadProducts();
+		renderAdminInventory();
+	} catch (error) {
+		editProductError.textContent = error.message;
+		editProductError.hidden = false;
+	} finally {
+		saveButton.disabled = false;
+	}
+});
 productSearch.addEventListener("input", renderProducts);
 inStockOnly.addEventListener("change", renderProducts);
 productSort.addEventListener("change", renderProducts);
@@ -426,6 +635,7 @@ productForm.addEventListener("submit", async (event) => {
 		productDialog.close();
 		showNotice("Product added to the collection.");
 		await loadProducts();
+		if (adminDashboard.open) renderAdminInventory();
 	} catch (error) {
 		productFormError.textContent = error.message;
 		productFormError.hidden = false;

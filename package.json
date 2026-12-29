@@ -1,0 +1,11 @@
+{
+  "name": "learning-store-frontend",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/main/tailwind.css -o ./src/main/resources/static/tailwind.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.18",
+    "tailwindcss": "^4.1.18"
+  }
+}

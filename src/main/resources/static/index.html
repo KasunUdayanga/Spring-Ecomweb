@@ -8,6 +8,7 @@
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 	<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="/tailwind.css">
 	<link rel="stylesheet" href="/styles.css">
 	<script src="/app.js" defer></script>
 </head>
@@ -22,6 +23,7 @@
 			<a href="#story">Our approach</a>
 		</nav>
 		<div class="header-actions">
+			<button class="text-button" id="manage-store-button" type="button">Manage store</button>
 			<button class="text-button" id="add-product-button" type="button">Add a product <span aria-hidden="true">＋</span></button>
 			<a class="cart-link" href="#cart" aria-label="Go to shopping bag">
 				Bag <span class="cart-count" id="cart-count">0</span>
@@ -157,6 +159,52 @@
 			<div class="admin-dialog-actions">
 				<button class="button button-light" id="cancel-admin-login-button" type="button">Cancel</button>
 				<button class="button button-dark" type="submit">Continue <span aria-hidden="true">↗</span></button>
+			</div>
+		</form>
+	</dialog>
+
+	<dialog class="admin-dashboard" id="admin-dashboard" aria-labelledby="admin-dashboard-title">
+		<div class="admin-dashboard-heading flex items-start justify-between gap-6">
+			<div>
+				<p class="eyebrow">Store administration</p>
+				<h2 id="admin-dashboard-title">Your <em>back office.</em></h2>
+			</div>
+			<button class="dialog-close" id="close-dashboard-button" type="button" aria-label="Close store management">×</button>
+		</div>
+		<div class="admin-tabs flex flex-wrap items-center gap-2 border-b border-stone-200" role="tablist" aria-label="Store management sections">
+			<button class="admin-tab active" id="inventory-tab" type="button" role="tab" aria-selected="true" aria-controls="inventory-panel">Inventory</button>
+			<button class="admin-tab" id="orders-tab" type="button" role="tab" aria-selected="false" aria-controls="orders-panel">Orders</button>
+			<button class="button button-dark admin-add-product" id="dashboard-add-product" type="button">Add product <span aria-hidden="true">＋</span></button>
+		</div>
+		<section class="admin-panel" id="inventory-panel" role="tabpanel" aria-labelledby="inventory-tab">
+			<p class="admin-panel-hint">Update pricing and stock or remove products from the catalog.</p>
+			<div class="admin-inventory-list" id="admin-inventory-list"></div>
+		</section>
+		<section class="admin-panel" id="orders-panel" role="tabpanel" aria-labelledby="orders-tab" hidden>
+			<p class="admin-panel-hint">Recent orders placed through the storefront.</p>
+			<div class="admin-order-list" id="admin-order-list"></div>
+		</section>
+	</dialog>
+
+	<dialog class="product-dialog" id="edit-product-dialog" aria-labelledby="edit-product-title">
+		<form id="edit-product-form" class="product-form">
+			<div class="dialog-heading">
+				<div><p class="eyebrow">Inventory management</p><h2 id="edit-product-title">Edit <em>product.</em></h2></div>
+				<button class="dialog-close" id="close-edit-dialog-button" type="button" aria-label="Close product editor">×</button>
+			</div>
+			<input id="edit-product-id" name="id" type="hidden">
+			<label for="edit-product-name">Product name</label>
+			<input id="edit-product-name" name="name" type="text" required maxlength="120">
+			<label for="edit-product-description">Description <span>(optional)</span></label>
+			<textarea id="edit-product-description" name="description" rows="3" maxlength="500"></textarea>
+			<div class="form-pair">
+				<div><label for="edit-product-price">Price (USD)</label><input id="edit-product-price" name="price" type="number" min="0.01" step="0.01" required></div>
+				<div><label for="edit-product-stock">In stock</label><input id="edit-product-stock" name="stockQuantity" type="number" min="0" step="1" required></div>
+			</div>
+			<p class="form-error" id="edit-product-error" role="alert" hidden></p>
+			<div class="admin-dialog-actions">
+				<button class="button button-light" id="cancel-edit-button" type="button">Cancel</button>
+				<button class="button button-dark" id="save-product-button" type="submit">Save changes <span aria-hidden="true">↗</span></button>
 			</div>
 		</form>
 	</dialog>

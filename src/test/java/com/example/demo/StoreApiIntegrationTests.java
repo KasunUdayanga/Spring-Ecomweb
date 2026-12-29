@@ -1,8 +1,10 @@
 package com.example.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -84,6 +86,51 @@ class StoreApiIntegrationTests {
 
 		mockMvc.perform(get("/api/orders"))
 				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void onlyAuthenticatedAdministratorsCanUpdateOrDeleteProducts() throws Exception {
+		Product product = products.save(new Product("Notebook", "Lined", new BigDecimal("4.99"), 5));
+
+		mockMvc.perform(put("/api/products/{id}", product.getId())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"name":"Updated Notebook","description":"Lined","price":5.99,"stockQuantity":8}
+								"""))
+				.andExpect(status().isUnauthorized());
+
+		mockMvc.perform(put("/api/products/{id}", product.getId())
+						.with(SecurityMockMvcRequestPostProcessors.httpBasic("test-admin", "test-admin-password"))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"name":"Updated Notebook","description":"Lined","price":5.99,"stockQuantity":8}
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.name").value("Updated Notebook"));
+
+		mockMvc.perform(delete("/api/products/{id}", product.getId()))
+				.andExpect(status().isUnauthorized());
+
+		mockMvc.perform(delete("/api/products/{id}", product.getId())
+						.with(SecurityMockMvcRequestPostProcessors.httpBasic("test-admin", "test-admin-password")))
+				.andExpect(status().isNoContent());
+	}
+
+	@Test
+	void productUsedByAnOrderCannotBeDeleted() throws Exception {
+		Product product = products.save(new Product("Notebook", "Lined", new BigDecimal("4.99"), 5));
+		mockMvc.perform(post("/api/orders")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"customerName":"Alex","items":[{"productId":%d,"quantity":1}]}
+								""".formatted(product.getId())))
+				.andExpect(status().isCreated());
+
+		mockMvc.perform(delete("/api/products/{id}", product.getId())
+						.with(SecurityMockMvcRequestPostProcessors.httpBasic("test-admin", "test-admin-password")))
+				.andExpect(status().isConflict())
+				.andExpect(jsonPath("$.error").value(
+						"This record cannot be removed because it is used by existing data"));
 	}
 
 	@Test
